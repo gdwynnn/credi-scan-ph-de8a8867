@@ -18,27 +18,28 @@ export type Database = {
         Row: {
           confidence: number
           created_at: string
-          highlighted_phrases: Json
+          highlighted_phrases: NonNullable<Json>
           id: string
           input_text: string
           input_url: string | null
           reasoning: string | null
-          risk_factors: Json
-          suggested_sources: Json
+          risk_factors: NonNullable<Json>
+          suggested_sources: NonNullable<Json>
           summary: string
           user_id: string | null
           verdict: string
         }
+        ComputedFields: never
         Insert: {
           confidence: number
           created_at?: string
-          highlighted_phrases?: Json
+          highlighted_phrases?: NonNullable<Json>
           id?: string
           input_text: string
           input_url?: string | null
           reasoning?: string | null
-          risk_factors?: Json
-          suggested_sources?: Json
+          risk_factors?: NonNullable<Json>
+          suggested_sources?: NonNullable<Json>
           summary: string
           user_id?: string | null
           verdict: string
@@ -46,13 +47,13 @@ export type Database = {
         Update: {
           confidence?: number
           created_at?: string
-          highlighted_phrases?: Json
+          highlighted_phrases?: NonNullable<Json>
           id?: string
           input_text?: string
           input_url?: string | null
           reasoning?: string | null
-          risk_factors?: Json
-          suggested_sources?: Json
+          risk_factors?: NonNullable<Json>
+          suggested_sources?: NonNullable<Json>
           summary?: string
           user_id?: string | null
           verdict?: string
@@ -67,6 +68,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -92,6 +94,7 @@ export type Database = {
           id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           analysis?: Json | null
           content?: string
@@ -127,6 +130,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
