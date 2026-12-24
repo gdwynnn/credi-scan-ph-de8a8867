@@ -1,5 +1,5 @@
 # Roadmap
 
-- [ ] Add a clearly labeled thesis-demo cloud tier: Basic 5 official reports/day and simulated Paid 100/day, with no payment processing.
-- [ ] Add a local verification mode only after the user chooses whether it may be a preliminary signal screen or should wait for validated on-device model/evidence parity.
+- [ ] Add a clearly labeled, browser-local thesis-demo cloud tier: Basic 5 official reports/day and simulated Paid 100/day, with no payment processing.
+- [ ] Keep local official verification unavailable until a validated on-device model and evidence workflow can preserve cloud-level accuracy; then meet the user's >50% compute and 10-minute warning requirements.
 - [ ] Resolve the pre-existing JSX build error in `src/components/AnalysisResultView.tsx` and verify the preview.
