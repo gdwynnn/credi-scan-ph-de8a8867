@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Loader2, Send, Sparkles, ShieldCheck, FileText, Newspaper, Download, Shuffle, Copy, ImageDown, Lightbulb, ArrowRight, MessageCircleQuestion, Printer } from "lucide-react";
 import { downloadReportPdf } from "@/lib/report-pdf";
 import { openDefenseBrief } from "@/lib/defense-brief";
+import { recordOfficialVerification, useVerificationUsage, VERIFICATION_LIMITS } from "@/lib/verification-quota";
 import { classifyTopic, TOPIC_META } from "@/lib/topics";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ function pickStarters(n = 4) {
 
 export function ChatView({ threadId }: Props) {
   const navigate = useNavigate();
+  const quota = useVerificationUsage();
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -146,10 +148,19 @@ export function ChatView({ threadId }: Props) {
       const used = messages.filter((m) => m.role === "assistant" && m.analysis?.needs_clarification).length;
       const turn = await runAssistant(history, text, used);
 
-      const savedA = appendAssistantMessage(tId, turn.assistant_message, {
-        assistant_message: turn.assistant_message,
-        article: turn.article,
-        analysis: turn.analysis,
+      // Only a completed structured analysis is an official output. Casual replies
+      // and clarification turns remain available after the daily official limit.
+      const official = turn.analysis ? recordOfficialVerification() : null;
+      const assistantMessage = official && !official.allowed
+        ? `Today's ${VERIFICATION_LIMITS[official.usage.tier]} official verification reports have been used. You can still chat casually or clarify a claim; official reports are available again after midnight Manila time.`
+        : turn.assistant_message;
+      const article = official && !official.allowed ? null : turn.article;
+      const analysis = official && !official.allowed ? null : turn.analysis;
+
+      const savedA = appendAssistantMessage(tId, assistantMessage, {
+        assistant_message: assistantMessage,
+        article,
+        analysis,
         needs_clarification: turn.needs_clarification,
         specificity_tip: turn.specificity_tip,
         clarification_suggestions: turn.clarification_suggestions,
@@ -176,6 +187,14 @@ export function ChatView({ threadId }: Props) {
         </div>
       )}
 
+      {quota.dayKey !== "loading" && quota.used >= VERIFICATION_LIMITS[quota.tier] && (
+        <div className="px-6 pt-3">
+          <div role="status" className="mx-auto max-w-3xl rounded-md border border-warning/40 bg-warning/10 px-4 py-2 text-xs text-muted-foreground">
+            Daily official-report allowance used. Casual conversation and clarification questions remain available; the count resets at Manila midnight.
+          </div>
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-6 py-8 space-y-6">
           {empty && (
@@ -193,8 +212,7 @@ export function ChatView({ threadId }: Props) {
                 className="text-sm text-muted-foreground mt-2 max-w-md mx-auto animate-enter-up"
                 style={{ animationDelay: "80ms" }}
               >
-                Just ask in plain English or Tagalog. I'll find the most likely article, then run it
-                through the credibility pipeline.
+                Just ask in plain English or Tagalog. Official verification uses live evidence and the credibility pipeline.
               </p>
               <div className="flex items-center justify-between mt-8 mb-2 text-xs text-muted-foreground">
                 <span className="uppercase tracking-widest">Quick checks</span>

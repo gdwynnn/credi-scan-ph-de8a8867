@@ -91,6 +91,7 @@ function SourceCard({
           })()}
           <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{description}</p>
           </div>
+        </div>
         <ExternalLink
           className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-foreground"
           style={accent ? { color: accent } : undefined}
