@@ -91,7 +91,7 @@ export function SiteHeader() {
                   <span><span className="block">Basic</span><span className="block text-xs font-normal text-muted-foreground">5 official reports per Manila day</span></span>
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
-              <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setUpgradeOpen(true); }} className="items-start py-2.5">
+              <DropdownMenuItem onSelect={() => setUpgradeOpen(true)} className="items-start py-2.5">
                 <span><span className="block">Paid tier simulation</span><span className="block text-xs text-muted-foreground">100 official reports/day · no payment</span></span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
