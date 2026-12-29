@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   freshVerificationUsage,
   manilaDayKey,
+  millisecondsUntilNextManilaDay,
   parseVerificationUsage,
   tryConsumeAssistantTurn,
 } from "../src/lib/verification-quota";
@@ -15,6 +16,11 @@ describe("SURI demo verification limits", () => {
   test("resets usage when the Manila calendar day changes", () => {
     const old = JSON.stringify({ dayKey: "2026-12-23", tier: "paid-demo", used: 99 });
     expect(parseVerificationUsage(old, "2026-12-24")).toEqual(freshVerificationUsage("2026-12-24"));
+  });
+
+  test("schedules the visible count to reset at Manila midnight", () => {
+    expect(millisecondsUntilNextManilaDay(new Date("2026-12-24T15:59:30.000Z"))).toBe(30_000);
+    expect(millisecondsUntilNextManilaDay(new Date("2026-12-24T16:00:00.000Z"))).toBe(86_400_000);
   });
 
   test("allows exactly five basic official outputs per day", () => {

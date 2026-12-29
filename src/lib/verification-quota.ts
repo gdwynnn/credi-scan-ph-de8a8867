@@ -27,6 +27,14 @@ export function manilaDayKey(date: Date): string {
   return `${values.get("year") ?? "0000"}-${values.get("month") ?? "00"}-${values.get("day") ?? "00"}`;
 }
 
+export function millisecondsUntilNextManilaDay(date: Date): number {
+  const [yearText = "0", monthText = "1", dayText = "1"] = manilaDayKey(date).split("-");
+  const tomorrow = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText) + 1))
+    .toISOString()
+    .slice(0, 10);
+  return Math.max(0, Date.parse(`${tomorrow}T00:00:00+08:00`) - date.getTime());
+}
+
 export function freshVerificationUsage(dayKey: string): VerificationUsage {
   return { dayKey, tier: "basic", used: 0 };
 }
@@ -106,11 +114,17 @@ export function useVerificationUsage(): VerificationUsage {
   const [usage, setUsage] = useState<VerificationUsage>(() => freshVerificationUsage("loading"));
 
   useEffect(() => {
-    const sync = () => setUsage(readUsage());
+    let resetTimer: number | undefined;
+    const sync = () => {
+      setUsage(readUsage());
+      if (resetTimer !== undefined) window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(sync, millisecondsUntilNextManilaDay(new Date()) + 250);
+    };
     sync();
     window.addEventListener("storage", sync);
     window.addEventListener(CHANGE_EVENT, sync);
     return () => {
+      if (resetTimer !== undefined) window.clearTimeout(resetTimer);
       window.removeEventListener("storage", sync);
       window.removeEventListener(CHANGE_EVENT, sync);
     };
