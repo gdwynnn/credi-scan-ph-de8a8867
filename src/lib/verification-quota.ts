@@ -57,6 +57,15 @@ export function tryConsumeVerification(usage: VerificationUsage): {
   return { allowed: true, usage: { ...usage, used: usage.used + 1 } };
 }
 
+export function tryConsumeAssistantTurn(usage: VerificationUsage, hasOfficialAnalysis: boolean): {
+  allowed: boolean;
+  counted: boolean;
+  usage: VerificationUsage;
+} {
+  if (!hasOfficialAnalysis) return { allowed: true, counted: false, usage };
+  return { ...tryConsumeVerification(usage), counted: true };
+}
+
 function readUsage(): VerificationUsage {
   const dayKey = manilaDayKey(new Date());
   if (typeof window === "undefined") return freshVerificationUsage(dayKey);
@@ -83,9 +92,13 @@ export function selectVerificationTier(tier: VerificationTier): VerificationUsag
   return usage;
 }
 
-export function recordOfficialVerification(): { allowed: boolean; usage: VerificationUsage } {
-  const result = tryConsumeVerification(readUsage());
-  if (result.allowed) writeUsage(result.usage);
+export function recordAssistantTurn(hasOfficialAnalysis: boolean): {
+  allowed: boolean;
+  counted: boolean;
+  usage: VerificationUsage;
+} {
+  const result = tryConsumeAssistantTurn(readUsage(), hasOfficialAnalysis);
+  if (result.allowed && result.counted) writeUsage(result.usage);
   return result;
 }
 

@@ -3,7 +3,7 @@ import {
   freshVerificationUsage,
   manilaDayKey,
   parseVerificationUsage,
-  tryConsumeVerification,
+  tryConsumeAssistantTurn,
 } from "../src/lib/verification-quota";
 
 describe("SURI demo verification limits", () => {
@@ -18,14 +18,19 @@ describe("SURI demo verification limits", () => {
   });
 
   test("allows exactly five basic official outputs per day", () => {
-    const fifth = tryConsumeVerification({ dayKey: "2026-12-24", tier: "basic", used: 4 });
-    expect(fifth).toEqual({ allowed: true, usage: { dayKey: "2026-12-24", tier: "basic", used: 5 } });
-    expect(tryConsumeVerification(fifth.usage)).toEqual({ allowed: false, usage: fifth.usage });
+    const fifth = tryConsumeAssistantTurn({ dayKey: "2026-12-24", tier: "basic", used: 4 }, true);
+    expect(fifth).toEqual({ allowed: true, counted: true, usage: { dayKey: "2026-12-24", tier: "basic", used: 5 } });
+    expect(tryConsumeAssistantTurn(fifth.usage, true)).toEqual({ allowed: false, counted: true, usage: fifth.usage });
   });
 
   test("allows exactly one hundred paid-simulation official outputs per day", () => {
-    const hundredth = tryConsumeVerification({ dayKey: "2026-12-24", tier: "paid-demo", used: 99 });
-    expect(hundredth).toEqual({ allowed: true, usage: { dayKey: "2026-12-24", tier: "paid-demo", used: 100 } });
-    expect(tryConsumeVerification(hundredth.usage)).toEqual({ allowed: false, usage: hundredth.usage });
+    const hundredth = tryConsumeAssistantTurn({ dayKey: "2026-12-24", tier: "paid-demo", used: 99 }, true);
+    expect(hundredth).toEqual({ allowed: true, counted: true, usage: { dayKey: "2026-12-24", tier: "paid-demo", used: 100 } });
+    expect(tryConsumeAssistantTurn(hundredth.usage, true)).toEqual({ allowed: false, counted: true, usage: hundredth.usage });
+  });
+
+  test("does not consume an official report for casual replies or clarification questions", () => {
+    const usage = { dayKey: "2026-12-24", tier: "basic" as const, used: 5 };
+    expect(tryConsumeAssistantTurn(usage, false)).toEqual({ allowed: true, counted: false, usage });
   });
 });

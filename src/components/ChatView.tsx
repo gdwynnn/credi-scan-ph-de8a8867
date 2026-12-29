@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Loader2, Send, Sparkles, ShieldCheck, FileText, Newspaper, Download, Shuffle, Copy, ImageDown, Lightbulb, ArrowRight, MessageCircleQuestion, Printer } from "lucide-react";
 import { downloadReportPdf } from "@/lib/report-pdf";
 import { openDefenseBrief } from "@/lib/defense-brief";
-import { recordOfficialVerification, useVerificationUsage, VERIFICATION_LIMITS } from "@/lib/verification-quota";
+import { recordAssistantTurn, useVerificationUsage, VERIFICATION_LIMITS } from "@/lib/verification-quota";
 import { classifyTopic, TOPIC_META } from "@/lib/topics";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -150,12 +150,12 @@ export function ChatView({ threadId }: Props) {
 
       // Only a completed structured analysis is an official output. Casual replies
       // and clarification turns remain available after the daily official limit.
-      const official = turn.analysis ? recordOfficialVerification() : null;
-      const assistantMessage = official && !official.allowed
+      const official = recordAssistantTurn(Boolean(turn.analysis));
+      const assistantMessage = !official.allowed
         ? `Today's ${VERIFICATION_LIMITS[official.usage.tier]} official verification reports have been used. You can still chat casually or clarify a claim; official reports are available again after midnight Manila time.`
         : turn.assistant_message;
-      const article = official && !official.allowed ? null : turn.article;
-      const analysis = official && !official.allowed ? null : turn.analysis;
+      const article = !official.allowed ? null : turn.article;
+      const analysis = !official.allowed ? null : turn.analysis;
 
       const savedA = appendAssistantMessage(tId, assistantMessage, {
         assistant_message: assistantMessage,
