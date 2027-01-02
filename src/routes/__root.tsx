@@ -93,12 +93,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Pinoy News Guard detects fake news using NLP and provides links to verified Philippine news sources." },
       { property: "og:description", content: "Pinoy News Guard detects fake news using NLP and provides links to verified Philippine news sources." },
       { name: "twitter:description", content: "Pinoy News Guard detects fake news using NLP and provides links to verified Philippine news sources." },
+      { name: "theme-color", content: "#24283a" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "SURI" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/suri-icon-180.png" },
     ],
   }),
   shellComponent: RootShell,
