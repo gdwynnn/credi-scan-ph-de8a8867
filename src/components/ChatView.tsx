@@ -2,11 +2,13 @@ import type { AnalysisResult } from "@/lib/analysis-types";
 import { useEffect, useRef, useState } from "react";
 import { buildSummaryText, downloadSummaryImage } from "@/lib/share-summary";
 import { useNavigate } from "@tanstack/react-router";
-import { Loader2, Send, Sparkles, ShieldCheck, FileText, Newspaper, Download, Shuffle, Copy, ImageDown, Lightbulb, ArrowRight, MessageCircleQuestion, Printer } from "lucide-react";
+import { Loader2, Send, Sparkles, ShieldCheck, FileText, Newspaper, Download, Shuffle, Copy, ImageDown, Lightbulb, ArrowRight, MessageCircleQuestion, Printer, Cpu } from "lucide-react";
 import { downloadReportPdf } from "@/lib/report-pdf";
 import { openDefenseBrief } from "@/lib/defense-brief";
 import { recordAssistantTurn, useVerificationUsage, VERIFICATION_LIMITS } from "@/lib/verification-quota";
 import { classifyTopic, TOPIC_META } from "@/lib/topics";
+import { analyzeOnDevice, type DeviceAnalysis } from "@/lib/device-analysis";
+import { useVerificationMode } from "@/lib/verification-mode";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -58,6 +60,7 @@ function pickStarters(n = 4) {
 export function ChatView({ threadId }: Props) {
   const navigate = useNavigate();
   const quota = useVerificationUsage();
+  const verificationMode = useVerificationMode();
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -126,6 +129,9 @@ export function ChatView({ threadId }: Props) {
       const savedUser = appendUserMessage(tId, text);
       setMessages((m) => [...m, savedUser]);
 
+      // This separate on-device pass is supplemental; its output is never sent to or used by the cloud verdict.
+      const deviceAnalysisTask = verificationMode === "hybrid-local" ? analyzeOnDevice(text) : null;
+
       // Build history from the messages we had before this send
       const history: ChatTurn[] = messages.map((m) => {
         if (m.role !== "assistant") return { role: m.role, content: m.content };
@@ -151,6 +157,9 @@ export function ChatView({ threadId }: Props) {
       // Only a completed structured analysis is an official output. Casual replies
       // and clarification turns remain available after the daily official limit.
       const official = recordAssistantTurn(Boolean(turn.analysis));
+      const deviceAnalysis = official.allowed && turn.analysis && deviceAnalysisTask
+        ? await deviceAnalysisTask
+        : null;
       const assistantMessage = !official.allowed
         ? `Today's ${VERIFICATION_LIMITS[official.usage.tier]} official verification reports have been used. You can still chat casually or clarify a claim; official reports are available again after midnight Manila time.`
         : turn.assistant_message;
@@ -164,6 +173,7 @@ export function ChatView({ threadId }: Props) {
         needs_clarification: turn.needs_clarification,
         specificity_tip: turn.specificity_tip,
         clarification_suggestions: turn.clarification_suggestions,
+        ...(deviceAnalysis ? { device_analysis: deviceAnalysis } : {}),
       });
       setMessages((m) => [...m, savedA]);
 
@@ -191,6 +201,15 @@ export function ChatView({ threadId }: Props) {
         <div className="px-6 pt-3">
           <div role="status" className="mx-auto max-w-3xl rounded-md border border-warning/40 bg-warning/10 px-4 py-2 text-xs text-muted-foreground">
             Daily official-report allowance used. Casual conversation and clarification questions remain available; the count resets at Manila midnight.
+          </div>
+        </div>
+      )}
+
+      {verificationMode === "hybrid-local" && (
+        <div className="px-6 pt-3">
+          <div role="status" className="mx-auto flex max-w-3xl items-start gap-2 rounded-md border border-accent/30 bg-accent/5 px-4 py-2 text-xs text-muted-foreground">
+            <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <span><strong className="text-foreground">Hybrid Local Check is on.</strong> This device scans wording patterns; live cloud evidence determines official verdicts.</span>
           </div>
         </div>
       )}
@@ -321,6 +340,7 @@ function MessageBubble({
   const payload = message.analysis;
   const article = payload?.article;
   const analysis = payload?.analysis;
+  const deviceAnalysis = payload?.device_analysis;
 
   return (
     <div className="space-y-4">
@@ -433,11 +453,45 @@ function MessageBubble({
               Defense Brief
             </Button>
           </div>
+          {deviceAnalysis && <DeviceAnalysisCard result={deviceAnalysis} />}
           <AnalysisResultView result={analysis} />
           <FollowUps analysis={analysis} onPick={onPick} disabled={disabled} />
         </div>
       )}
     </div>
+  );
+}
+
+function DeviceAnalysisCard({ result }: { result: DeviceAnalysis }) {
+  const signals = [
+    { label: "Sensational wording cues", value: result.features.indicators.clickbait },
+    { label: "Emotional wording", value: result.features.indicators.sentiment },
+    { label: "All-caps wording", value: result.features.indicators.capitalization },
+    { label: "Punctuation emphasis", value: result.features.indicators.punctuation },
+  ];
+  const elapsed = result.elapsedMs < 1 ? "<1 ms" : `${Math.round(result.elapsedMs)} ms`;
+
+  return (
+    <Card className="border-accent/30 bg-accent/5 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-2">
+          <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          <div>
+            <h3 className="text-sm font-semibold">Hybrid Local Check · Your submitted wording</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">This device scans wording patterns as supplemental context. They do not prove truth or change the official verdict, which is based on live evidence.</p>
+          </div>
+        </div>
+        <Badge variant="outline" className="shrink-0 text-[10px]">{elapsed}</Badge>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {signals.map((signal) => (
+          <div key={signal.label} className="rounded-md border bg-background/80 p-2.5">
+            <div className="text-[10px] leading-tight text-muted-foreground">{signal.label}</div>
+            <div className="mt-1 font-mono text-sm font-semibold">{signal.value}%</div>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }
 

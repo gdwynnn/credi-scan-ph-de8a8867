@@ -59,6 +59,7 @@ function SourceCard({
   accent?: string;
 }) {
   const icon = publisherIcon(name, url);
+  const [iconFailed, setIconFailed] = useState(false);
   return (
     <a
       href={url}
@@ -69,8 +70,8 @@ function SourceCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          {icon ? (
-            <img src={icon} alt="" className="mt-0.5 h-8 w-8 shrink-0 rounded-md border bg-background object-contain p-1" loading="lazy" />
+          {icon && !iconFailed ? (
+            <img src={icon} alt="" width={32} height={32} className="mt-0.5 h-8 w-8 shrink-0 rounded-md border bg-background object-contain p-1" loading="lazy" onError={() => setIconFailed(true)} />
           ) : (
             <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md border bg-muted font-serif text-sm font-bold text-muted-foreground" aria-hidden="true">
               {name.slice(0, 1).toUpperCase()}

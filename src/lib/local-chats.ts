@@ -4,6 +4,7 @@
 
 import type { AnalysisResult } from "./analysis-types";
 import type { AssistantArticle } from "./openai-client";
+import type { DeviceAnalysis } from "./device-analysis";
 
 const STORAGE_KEY = "crediscan.threads.v1";
 
@@ -18,6 +19,7 @@ export interface MessagePayload {
   assistant_message?: string;
   article?: AssistantArticle | null;
   analysis?: AnalysisResult | null;
+  device_analysis?: DeviceAnalysis | null;
   needs_clarification?: boolean;
   specificity_tip?: string;
   clarification_suggestions?: string[];

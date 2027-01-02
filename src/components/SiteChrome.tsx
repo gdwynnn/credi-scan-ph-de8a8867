@@ -28,6 +28,7 @@ import {
   VERIFICATION_LIMITS,
   type VerificationTier,
 } from "@/lib/verification-quota";
+import { selectVerificationMode, useVerificationMode } from "@/lib/verification-mode";
 
 const NAV = [
   { to: "/", label: "Investigate" },
@@ -38,6 +39,7 @@ const NAV = [
 
 export function SiteHeader() {
   const usage = useVerificationUsage();
+  const mode = useVerificationMode();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const limit = VERIFICATION_LIMITS[usage.tier];
   const tierLabel = usage.tier === "paid-demo" ? "Paid demo" : "Basic";
@@ -72,14 +74,29 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5 px-2 sm:px-3" aria-label="Cloud verification tier and daily usage">
-                <Cloud className="h-4 w-4" />
+              <Button variant="outline" size="sm" className="gap-1.5 px-2 sm:px-3" aria-label={`${mode === "hybrid-local" ? "Hybrid Local Check" : "Cloud verification"} tier and daily usage`}>
+                {mode === "hybrid-local" ? <Cpu className="h-4 w-4" /> : <Cloud className="h-4 w-4" />}
                 <span className="hidden md:inline">{tierLabel}</span>
                 <Badge variant="secondary" className="px-1.5 py-0 text-[10px] tabular-nums">{usage.used}/{limit}</Badge>
                 <ChevronDown className="h-3 w-3 text-muted-foreground" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuLabel>Processing mode</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={mode}
+                onValueChange={(value) => {
+                  if (value === "cloud" || value === "hybrid-local") selectVerificationMode(value);
+                }}
+              >
+                <DropdownMenuRadioItem value="cloud" className="items-start py-2.5">
+                  <span><span className="block">Cloud official check</span><span className="block text-xs font-normal text-muted-foreground">Live evidence determines the official result</span></span>
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="hybrid-local" className="items-start py-2.5">
+                  <span><span className="block">Hybrid Local Check</span><span className="block text-xs font-normal text-muted-foreground">This device checks wording; cloud evidence still sets the verdict</span></span>
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
               <DropdownMenuLabel>Cloud verification · thesis demo</DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={usage.tier}
@@ -95,12 +112,7 @@ export function SiteHeader() {
                 <span><span className="block">Paid tier simulation</span><span className="block text-xs text-muted-foreground">100 official reports/day · no payment</span></span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem disabled className="items-start opacity-100">
-                <Cpu className="mt-0.5 h-4 w-4" />
-                <span><span className="block">Local verification</span><span className="block text-xs font-normal text-muted-foreground">Unavailable until accuracy validation</span></span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <p className="px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">Demo limits are stored in this browser only. They are not paid plans or secure account limits.</p>
+              <p className="px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">Hybrid wording signals are supplemental only; they do not prove a claim or change the official cloud verdict. Demo limits are stored in this browser only.</p>
             </DropdownMenuContent>
           </DropdownMenu>
           <ThemeToggle />
